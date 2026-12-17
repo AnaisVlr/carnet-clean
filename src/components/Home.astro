@@ -1,0 +1,134 @@
+---
+import Base from '../layouts/Base.astro';
+import BrandCard from './BrandCard.astro';
+import Onboarding from './Onboarding.astro';
+import { brands, categories, type Lang } from '../data/brands';
+import { t, homePath } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+const other: Lang = lang === 'fr' ? 'en' : 'fr';
+// Testées d'abord, puis les adresses à tester ; ordre alphabétique dans chaque groupe.
+const list = [...brands].sort((a, b) => Number(b.tested) - Number(a.tested) || a.name.localeCompare(b.name, lang));
+const firstToTry = list.find((b) => !b.tested)?.slug;
+---
+
+<Base lang={lang} alternate={homePath(other)}>
+  <h1 class="sr-only">{s.siteTitle}</h1>
+  <p class="lead intro">{s.intro}</p>
+
+  <div class="filters" role="group" aria-label={s.filterLabel} data-filters data-onboarding="1">
+    <button type="button" class="chip" aria-pressed="true" data-filter="all">{s.all}</button>
+    {
+      categories.map((c) => (
+        <button type="button" class="chip" aria-pressed="false" data-filter={c.id}>
+          {c.label[lang]}
+        </button>
+      ))
+    }
+  </div>
+
+  <p class="caps count" aria-live="polite" data-count data-one={s.count(1)} data-many={s.count(2)}>
+    {s.count(list.length)}
+  </p>
+
+  <ul class="grid" data-list>
+    {list.map((brand) => <BrandCard brand={brand} lang={lang} />)}
+  </ul>
+
+  <Onboarding lang={lang} toTry={firstToTry} />
+</Base>
+
+<script>
+  const group = document.querySelector<HTMLElement>('[data-filters]');
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-list] > li')];
+  const count = document.querySelector<HTMLElement>('[data-count]');
+
+  group?.addEventListener('click', (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');
+    if (!chip) return;
+    const value = chip.dataset.filter;
+    group.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === chip)));
+    let n = 0;
+    for (const card of cards) {
+      const show = value === 'all' || card.dataset.category === value;
+      card.hidden = !show;
+      if (show) n++;
+    }
+    if (count) {
+      const many = count.dataset.many ?? '';
+      count.textContent = n === 1 ? (count.dataset.one ?? '') : many.replace(/^\d+/, String(n));
+    }
+  });
+</script>
+
+<style>
+  .intro {
+    margin-block: var(--space-4) var(--space-3);
+  }
+  @media (min-width: 768px) {
+    .intro {
+      margin-block: var(--space-6) var(--space-5);
+    }
+  }
+
+  .filters {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--space-2));
+    padding: 4px var(--space-2);
+    scrollbar-width: none;
+  }
+  @media (min-width: 768px) {
+    .filters {
+      flex-wrap: wrap;
+      margin-inline: -4px;
+      padding-inline: 4px;
+    }
+  }
+  .chip {
+    flex: none;
+    min-height: var(--touch-min);
+    padding: 0 18px;
+    border: 1px solid var(--color-text);
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--color-text);
+    font: 500 0.9375rem/1 var(--font-sans);
+    cursor: pointer;
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+  .chip:hover:not([aria-pressed='true']) {
+    background: var(--color-surface);
+  }
+
+  .count {
+    margin-block: var(--space-3) var(--space-2);
+  }
+
+  .grid {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 12px 0 0;
+    list-style: none;
+  }
+  @media (min-width: 700px) {
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1100px) {
+    .grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

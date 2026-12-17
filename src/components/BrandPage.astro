@@ -1,0 +1,233 @@
+---
+import Base from '../layouts/Base.astro';
+import Heart from './Heart.astro';
+import { categories, type Brand, type Lang } from '../data/brands';
+import { t, homePath, brandPath } from '../i18n';
+
+interface Props {
+  brand: Brand;
+  lang: Lang;
+}
+
+const { brand, lang } = Astro.props;
+const s = t(lang);
+const other: Lang = lang === 'fr' ? 'en' : 'fr';
+const category = categories.find((c) => c.id === brand.category)!.label[lang];
+const state = brand.tested ? (brand.since ? s.testedSince(brand.since) : s.tested) : s.toTry;
+// Les + et les − alternent, pour qu'ils pèsent autant.
+const verdict = Array.from({ length: Math.max(brand.plus.length, brand.minus.length) }).flatMap((_, i) =>
+  [
+    brand.plus[i] && { kind: 'plus' as const, text: brand.plus[i][lang] },
+    brand.minus[i] && { kind: 'minus' as const, text: brand.minus[i][lang] },
+  ].filter(Boolean),
+) as { kind: 'plus' | 'minus'; text: string }[];
+---
+
+<Base lang={lang} title={brand.name} alternate={brandPath(other, brand.slug)}>
+  <a class="back small" href={homePath(lang)}>← {s.backToAll}</a>
+
+  <div class="head">
+    <p class="caps">{category} · {state}{brand.favourite && <> · <span class="fav"><Heart /> {s.favourite}</span></>}</p>
+    <h1 class="h1">{brand.name}</h1>
+    <ul class="tags" aria-label="Tags">
+      {brand.tags.map((tag) => <li class="tag">{tag[lang]}</li>)}
+    </ul>
+    <p class="lead">{brand.recommendation[lang]}</p>
+  </div>
+
+  <section class="block" aria-labelledby="verdict">
+    <h2 class="h3" id="verdict">{s.verdictTitle}</h2>
+    <ul class="verdict">
+      {
+        verdict.map((v) => (
+          <li class:list={['verdict__item', `verdict__item--${v.kind}`]}>
+            <span class="dot" aria-hidden="true">{v.kind === 'plus' ? '+' : '−'}</span>
+            <span><span class="sr-only">{v.kind === 'plus' ? s.plus : s.minus}</span>{v.text}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {
+    brand.products.length > 0 && (
+      <section class="block" aria-labelledby="tested">
+        <h2 class="h3" id="tested">{s.triedTitle}</h2>
+        <ul class="products">
+          {brand.products.map((p) => (
+            <li class="product">
+              {p.favourite && (
+                <span class="badge badge--fav product__badge">
+                  <Heart />
+                  {s.favourite}
+                </span>
+              )}
+              <div class="product__visual" role="img" aria-label={`${s.productPhoto}${lang === 'fr' ? ' : ' : ': '}${p.name[lang]}`} />
+              <div class="product__body">
+                <h3 class="product__name">{p.name[lang]}</h3>
+                <p class="caps product__since">{p.since[lang]}</p>
+                <p class="product__comment">{p.comment[lang]}</p>
+                {p.appScore && (
+                  <p class="small product__score">{s.appScore(p.appScore.app, p.appScore.value, p.appScore.date[lang])}</p>
+                )}
+                {p.url && (
+                  <a class="btn btn--link product__link" href={p.url} target="_blank" rel="noopener">
+                    {s.seeOnSite}
+                    <span class="sr-only"> {s.newTab}</span>
+                  </a>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <p class="cta">
+    <a class="btn btn--primary" href={brand.url} target="_blank" rel="noopener">
+      {s.goToSite}<span class="sr-only"> {s.newTab}</span>
+    </a>
+  </p>
+</Base>
+
+<style>
+  .back {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-min);
+    margin-top: var(--space-2);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .back:hover {
+    text-decoration: underline;
+  }
+
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    max-width: 760px;
+  }
+  .head p {
+    margin: 0;
+  }
+  .fav {
+    color: var(--color-rose);
+  }
+
+  .block {
+    margin-top: var(--space-6);
+    max-width: 960px;
+  }
+  .block > .h3 {
+    margin-bottom: var(--space-2);
+  }
+
+  .verdict {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .verdict__item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .dot {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    border-radius: 50%;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-bg);
+  }
+  .verdict__item--plus .dot {
+    background: var(--color-green);
+  }
+  .verdict__item--minus .dot {
+    background: var(--color-rose);
+  }
+
+  .products {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 12px 0 0;
+    list-style: none;
+  }
+  @media (min-width: 700px) {
+    .products {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1100px) {
+    .products {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .product {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-m);
+    background: var(--color-surface);
+  }
+  .product__badge {
+    position: absolute;
+    top: -12px;
+    right: 16px;
+    z-index: 1;
+  }
+  .product__visual {
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
+    background:
+      linear-gradient(var(--color-grid) 1px, transparent 1px) 0 0 / 16px 16px,
+      linear-gradient(90deg, var(--color-grid) 1px, transparent 1px) 0 0 / 16px 16px;
+    border-bottom: 1px solid var(--color-grid);
+  }
+  .product__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px var(--space-3) var(--space-3);
+  }
+  .product__body > * {
+    margin: 0;
+  }
+  .product__name {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .product__comment {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text-soft);
+  }
+  .product__score {
+    color: var(--color-text-soft);
+  }
+  .product__link {
+    align-self: flex-start;
+    min-height: var(--touch-min);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .cta {
+    margin-top: var(--space-6);
+  }
+</style>

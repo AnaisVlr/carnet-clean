@@ -1,0 +1,277 @@
+/* Tokens repris du design system Aplure (Figma), thèmes clair et sombre. */
+:root {
+  color-scheme: light;
+  --color-bg: #f6f2ea;
+  --color-surface: #6f86d61a;
+  --color-text: #0b1d51;
+  --color-text-soft: #0b1d51c7;
+  --color-line: #4a5fb0;
+  --color-label: #4a5fb0;
+  --color-rose: #c41e63;
+  --color-rose-hover: #a81e60;
+  --color-green: #0e7748;
+  --color-violet: #5b3fd9;
+  --color-focus: #5b3fd9;
+  --color-grid: #6f86d64d;
+  --veil: rgb(11 29 81 / 0.28);
+
+  --font-serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-hand: 'Caveat', 'Segoe Print', cursive;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-pill: 999px;
+  --touch-min: 44px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0b1d51;
+  --color-surface: #6f86d614;
+  --color-text: #f6f2ea;
+  --color-text-soft: #f6f2eac7;
+  --color-line: #6f86d6;
+  --color-label: #9aabeb;
+  --color-rose: #ff5fa8;
+  --color-rose-hover: #fe75b2;
+  --color-green: #2ed18a;
+  --color-violet: #8f7bff;
+  --color-focus: #8f7bff;
+  --color-grid: #6f86d638;
+  --veil: rgb(0 0 0 / 0.4);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+@media (min-width: 768px) {
+  body {
+    font-size: 1.0625rem;
+  }
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wrap {
+  width: 100%;
+  max-width: calc(1312px + 2 * var(--space-8));
+  margin-inline: auto;
+  padding-inline: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .wrap {
+    padding-inline: var(--space-8);
+  }
+}
+
+/* Textes */
+.caps {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-label);
+}
+
+.small {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.lead {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-text-soft);
+  max-width: 62ch;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .lead {
+    font-size: 1.25rem;
+  }
+}
+
+.h1 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 3rem;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .h1 {
+    font-size: 4rem;
+    line-height: 1.1;
+  }
+}
+
+.h3 {
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .h3 {
+    font-size: 1.375rem;
+  }
+}
+
+/* Boutons (Aplure : Primaire, Secondaire, Lien) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  padding: 10px 20px;
+  border-radius: var(--radius-s);
+  border: 1.5px solid transparent;
+  font: 600 1rem/1.2 var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--color-rose);
+  color: #fff;
+}
+
+:root[data-theme='dark'] .btn--primary {
+  color: #0b1d51;
+}
+
+.btn--primary:hover {
+  background: var(--color-rose-hover);
+}
+
+.btn--secondary {
+  background: transparent;
+  color: var(--color-text);
+  border-color: var(--color-text);
+}
+
+.btn--sm {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.875rem;
+}
+
+.btn--link {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 24px;
+  color: var(--color-text);
+  font-size: 0.875rem;
+}
+
+.btn--link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Tag Aplure : contour, non cliquable */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-s);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Pastilles manuscrites (coup de cœur, à tester) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 2px 10px;
+  border-radius: var(--radius-pill);
+  font: 700 1.25rem/1.4 var(--font-hand);
+  color: var(--color-bg);
+  transform: rotate(-4deg);
+  white-space: nowrap;
+}
+
+.badge--fav {
+  background: var(--color-rose);
+}
+
+.badge--totry {
+  background: var(--color-violet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

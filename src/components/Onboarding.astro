@@ -1,0 +1,170 @@
+---
+// Trois bulles à la première visite. Rien n'est chargé ensuite : le choix est gardé dans localStorage.
+import type { Lang } from '../data/brands';
+import { t } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  toTry?: string;
+}
+
+const { lang, toTry } = Astro.props;
+const o = t(lang).onboarding;
+const n = o.steps.length;
+// Cibles : les filtres, une adresse à tester, un lien « Voir la fiche ».
+const targets = [
+  '[data-onboarding="1"]',
+  toTry ? `[data-list] > li:has(a[href*="/${toTry}/"])` : '[data-list] > li',
+  '[data-list] > li .card__link',
+];
+---
+
+<div class="ob" data-onboarding-root data-targets={JSON.stringify(targets)} hidden>
+  <div class="ob__ring" aria-hidden="true"></div>
+  {
+    o.steps.map((step, i) => (
+      <section class="ob__pop" role="dialog" aria-modal="false" aria-labelledby={`ob-t${i}`} data-step={i} hidden>
+        <p class="caps ob__step">{o.step(i + 1, n)}</p>
+        <h2 class="ob__title" id={`ob-t${i}`} tabindex="-1">{step.title}</h2>
+        <p class="ob__text">{step.text}</p>
+        <div class="ob__actions">
+          {i < n - 1 ? (
+            <>
+              <button type="button" class="btn btn--link" data-ob-skip>{o.skip}</button>
+              <button type="button" class="btn btn--primary btn--sm" data-ob-next>{o.next}</button>
+            </>
+          ) : (
+            <button type="button" class="btn btn--primary btn--sm" data-ob-skip>{o.done}</button>
+          )}
+        </div>
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  const KEY = 'carnet-onboarding';
+  const root = document.querySelector<HTMLElement>('[data-onboarding-root]');
+  let seen = true;
+  try {
+    seen = localStorage.getItem(KEY) === 'done';
+  } catch {}
+
+  if (root && !seen) {
+    const ring = root.querySelector<HTMLElement>('.ob__ring')!;
+    const pops = [...root.querySelectorAll<HTMLElement>('.ob__pop')];
+    const targets: string[] = JSON.parse(root.dataset.targets ?? '[]');
+    const PAD = 6;
+    const GAP = 14;
+    let current = -1;
+    let target: HTMLElement | null = null;
+
+    const place = () => {
+      if (!target || current < 0) return;
+      const r = target.getBoundingClientRect();
+      ring.style.cssText = `top:${r.top - PAD}px;left:${r.left - PAD}px;width:${r.width + PAD * 2}px;height:${r.height + PAD * 2}px`;
+      const pop = pops[current];
+      const vw = document.documentElement.clientWidth;
+      const w = Math.min(340, vw - 32);
+      pop.style.width = `${w}px`;
+      const h = pop.offsetHeight;
+      const below = r.bottom + PAD + GAP;
+      const top = below + h < innerHeight - 8 ? below : Math.max(8, r.top - PAD - GAP - h);
+      const left = Math.min(Math.max(16, r.left), vw - w - 16);
+      pop.style.top = `${top}px`;
+      pop.style.left = `${left}px`;
+    };
+
+    const end = () => {
+      try {
+        localStorage.setItem(KEY, 'done');
+      } catch {}
+      root.hidden = true;
+      removeEventListener('resize', place);
+      removeEventListener('scroll', place);
+      document.removeEventListener('keydown', onKey);
+      document.querySelector<HTMLElement>('[data-filters] button')?.focus();
+    };
+
+    const show = (i: number) => {
+      target = document.querySelector<HTMLElement>(targets[i]);
+      if (!target) return end();
+      pops.forEach((p, j) => (p.hidden = j !== i));
+      current = i;
+      target.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
+      place();
+      pops[i].querySelector<HTMLElement>('.ob__title')?.focus({ preventScroll: true });
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') end();
+    };
+
+    root.addEventListener('click', (e) => {
+      const el = e.target as HTMLElement;
+      if (el.closest('[data-ob-skip]')) end();
+      else if (el.closest('[data-ob-next]')) show(current + 1);
+    });
+
+    root.hidden = false;
+    addEventListener('resize', place);
+    addEventListener('scroll', place, { passive: true });
+    document.addEventListener('keydown', onKey);
+    show(0);
+  }
+</script>
+
+<style>
+  .ob__ring {
+    position: fixed;
+    z-index: 30;
+    border-radius: 12px;
+    outline: 2px solid var(--color-violet);
+    outline-offset: 0;
+    box-shadow: 0 0 0 100vmax var(--veil);
+    pointer-events: none;
+  }
+  .ob__pop {
+    position: fixed;
+    z-index: 31;
+    padding: 20px;
+    background: var(--color-bg);
+    color: var(--color-text);
+    border: 1.5px solid var(--color-violet);
+    border-radius: var(--radius-m);
+    box-shadow: 0 8px 24px rgb(11 29 81 / 0.16);
+    animation: ob-in 150ms ease-out;
+  }
+  .ob__pop[hidden] {
+    display: none;
+  }
+  .ob__step {
+    margin: 0 0 6px;
+  }
+  .ob__title {
+    margin: 0 0 8px;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .ob__title:focus {
+    outline: none;
+  }
+  .ob__text {
+    margin: 0 0 16px;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--color-text-soft);
+  }
+  .ob__actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  @keyframes ob-in {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

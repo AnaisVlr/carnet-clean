@@ -1,0 +1,290 @@
+---
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource/fraunces/latin-600.css';
+import '@fontsource/caveat/latin-700.css';
+import '../styles/global.css';
+import type { Lang } from '../data/brands';
+import { t, homePath } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  /** Adresse de la même page dans l'autre langue. */
+  alternate: string;
+}
+
+const { lang, title, alternate } = Astro.props;
+const s = t(lang);
+const other: Lang = lang === 'fr' ? 'en' : 'fr';
+const pageTitle = title ? `${title} · ${s.siteTitle}` : s.siteTitle;
+---
+
+<!doctype html>
+<html lang={s.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={s.description} />
+    <link rel="alternate" hreflang={other} href={alternate} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      // Thème : choix mémorisé, sinon celui du système. Appliqué avant l'affichage.
+      (function () {
+        try {
+          var saved = localStorage.getItem('carnet-theme');
+          var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+          if (dark) document.documentElement.dataset.theme = 'dark';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#contenu">{s.skip}</a>
+    <header class="wrap header">
+      <a class="logo" href={homePath(lang)}>Carnet Clean <span>by Anaïs</span></a>
+      <div class="tools">
+        <p class="lang">
+          <span class="lang__current" aria-current="true">{lang.toUpperCase()}</span>
+          <span class="lang__sep" aria-hidden="true">·</span>
+          <a href={alternate} lang={other} hreflang={other} title={s.otherLangName}>{s.otherLang}</a>
+        </p>
+        <button
+          type="button"
+          class="theme"
+          data-theme-toggle
+          data-label-dark={s.themeToDark}
+          data-label-light={s.themeToLight}
+          aria-label={s.themeToDark}
+        >
+          <svg class="theme__moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path>
+          </svg>
+          <svg class="theme__sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+          </svg>
+        </button>
+        <button type="button" class="btn btn--primary btn--sm share" data-share data-done={s.shared}>
+          <span class="share__long">{s.shareLong}</span><span class="share__short">{s.share}</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="contenu" class="wrap">
+      <slot />
+    </main>
+
+    <footer class="wrap footer small">
+      <p>{s.footer}</p>
+      <p>{s.copyright}</p>
+    </footer>
+
+    <script>
+      const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+      const root = document.documentElement;
+      const sync = () => {
+        if (!toggle) return;
+        const dark = root.dataset.theme === 'dark';
+        toggle.setAttribute('aria-label', (dark ? toggle.dataset.labelLight : toggle.dataset.labelDark) ?? '');
+      };
+      sync();
+      toggle?.addEventListener('click', () => {
+        const dark = root.dataset.theme !== 'dark';
+        if (dark) root.dataset.theme = 'dark';
+        else delete root.dataset.theme;
+        try {
+          localStorage.setItem('carnet-theme', dark ? 'dark' : 'light');
+        } catch {}
+        sync();
+      });
+
+      const share = document.querySelector<HTMLButtonElement>('[data-share]');
+      share?.addEventListener('click', async () => {
+        const url = location.origin + '/';
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: document.title, url });
+          } catch {}
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          const label = share.innerHTML;
+          share.textContent = share.dataset.done ?? '';
+          setTimeout(() => (share.innerHTML = label), 2000);
+        } catch {}
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: var(--space-2);
+    top: -100px;
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-text);
+    color: var(--color-bg);
+    z-index: 10;
+  }
+  .skip:focus {
+    top: var(--space-1);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-block: var(--space-2) 12px;
+    border-bottom: 1px solid var(--color-line);
+    background-clip: content-box;
+  }
+  @media (min-width: 768px) {
+    .header {
+      padding-block: var(--space-3) var(--space-2);
+    }
+  }
+
+  .logo {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 1.125rem;
+    line-height: 1.05;
+    text-decoration: none;
+  }
+  .logo span {
+    display: block;
+    font-size: 0.9375rem;
+    color: var(--color-rose);
+  }
+  @media (min-width: 768px) {
+    .logo {
+      font-size: 1.5rem;
+    }
+    .logo span {
+      display: inline;
+      font-size: inherit;
+    }
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  @media (min-width: 768px) {
+    .tools {
+      gap: 20px;
+    }
+  }
+
+  .lang {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .lang a {
+    display: inline-block;
+    padding: 8px 4px;
+    text-decoration: none;
+  }
+  .lang a:hover {
+    text-decoration: underline;
+  }
+  .lang__current {
+    display: none;
+    padding: 8px 0;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .lang__sep {
+    display: none;
+    align-self: center;
+  }
+  @media (min-width: 768px) {
+    .lang__current,
+    .lang__sep {
+      display: inline-block;
+    }
+  }
+
+  .theme {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid var(--color-text);
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+    position: relative;
+  }
+  .theme::after {
+    /* zone tactile portée à 44 px */
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+  @media (min-width: 768px) {
+    .theme {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  .theme__sun {
+    display: none;
+  }
+  :global([data-theme='dark']) .theme__sun {
+    display: block;
+  }
+  :global([data-theme='dark']) .theme__moon {
+    display: none;
+  }
+
+  .share__long {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .share__long {
+      display: inline;
+    }
+    .share__short {
+      display: none;
+    }
+    .share {
+      min-height: var(--touch-min);
+      padding: 10px 20px;
+      font-size: 1rem;
+    }
+  }
+
+  .footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: var(--space-5);
+    padding-block: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--color-line);
+    background-clip: content-box;
+    color: var(--color-text-soft);
+  }
+  .footer p {
+    margin: 0;
+  }
+  @media (min-width: 768px) {
+    .footer {
+      flex-direction: row;
+      justify-content: space-between;
+      border-top: 0;
+    }
+  }
+</style>

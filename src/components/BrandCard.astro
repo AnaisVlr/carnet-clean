@@ -1,0 +1,107 @@
+---
+import type { Brand, Lang } from '../data/brands';
+import { categories } from '../data/brands';
+import { t, brandPath } from '../i18n';
+import Heart from './Heart.astro';
+
+interface Props {
+  brand: Brand;
+  lang: Lang;
+}
+
+const { brand, lang } = Astro.props;
+const s = t(lang);
+const category = categories.find((c) => c.id === brand.category)!.label[lang];
+const state = brand.tested ? (brand.since ? s.testedSince(brand.since) : s.tested) : s.toTry;
+const id = `marque-${brand.slug}`;
+---
+
+<li class:list={['card', { 'card--totry': !brand.tested }]} data-category={brand.category} data-tested={String(brand.tested)}>
+  <article aria-labelledby={id}>
+    {
+      brand.favourite ? (
+        <span class="badge badge--fav card__badge">
+          <Heart />
+          {s.favourite}
+        </span>
+      ) : !brand.tested ? (
+        <span class="badge badge--totry card__badge" aria-hidden="true">
+          {s.toTry}
+        </span>
+      ) : null
+    }
+    <p class="caps card__meta">{category} · {state}</p>
+    <h2 class="h3 card__name" id={id}>{brand.name}</h2>
+    <p class="card__summary">{brand.summary[lang]}</p>
+    <ul class="tags" aria-label="Tags">
+      {brand.tags.map((tag) => <li class="tag">{tag[lang]}</li>)}
+    </ul>
+    <div class="card__foot">
+      <span class="small card__price"><span class="sr-only">{s.price}{lang === 'fr' ? ' : ' : ': '}</span>{brand.price}</span>
+      <a class="btn btn--link card__link" href={brandPath(lang, brand.slug)}>
+        {s.seeDetails}<span class="sr-only"> : {brand.name}</span>
+      </a>
+    </div>
+  </article>
+</li>
+
+<style>
+  .card {
+    position: relative;
+    display: flex;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-m);
+    background: var(--color-surface);
+  }
+  .card[hidden] {
+    display: none;
+  }
+  .card article {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding: var(--space-3);
+  }
+  .card--totry {
+    background: none;
+    border: 2px dashed var(--color-violet);
+  }
+  .card__badge {
+    position: absolute;
+    top: -12px;
+    right: 16px;
+  }
+  .card__meta,
+  .card__name,
+  .card__summary {
+    margin: 0;
+  }
+  .card__summary {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text-soft);
+  }
+  .card__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: var(--space-1);
+    border-top: 1px solid var(--color-grid);
+  }
+  .card__price {
+    color: var(--color-text-soft);
+  }
+  .card__link {
+    min-height: var(--touch-min);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .card__link::after {
+    /* toute la carte est cliquable */
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+</style>
